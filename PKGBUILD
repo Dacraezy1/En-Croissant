@@ -52,6 +52,10 @@ build() {
   export NVM_DIR="$srcdir/.nvm"
   source /usr/share/nvm/init-nvm.sh
 
+  # Authenticate GitHub API requests inside prepare-aix-extension.mjs (avoids 403 rate limit)
+  export GITHUB_TOKEN="${GITHUB_TOKEN:-$GH_TOKEN}"
+  export GH_TOKEN="${GH_TOKEN:-$GITHUB_TOKEN}"
+
   # Full AMD Zen 2 (Ryzen 5 PRO 4650U) optimization for both C/C++ and Rust
   export CFLAGS="-march=znver2 -mtune=znver2 -O3 -pipe"
   export CXXFLAGS="-march=znver2 -mtune=znver2 -O3 -pipe"
