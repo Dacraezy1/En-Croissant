@@ -56,7 +56,9 @@ build() {
   export GITHUB_TOKEN="${GITHUB_TOKEN:-$GH_TOKEN}"
   export GH_TOKEN="${GH_TOKEN:-$GITHUB_TOKEN}"
 
-  # Full AMD Zen 2 (Ryzen 5 PRO 4650U) optimization for both C/C++ and Rust
+  # Explicitly set target so RUSTFLAGS (znver2) applies ONLY to the final binary,
+  # NOT to proc-macros/build scripts executed on the GitHub Actions runner CPU.
+  export CARGO_BUILD_TARGET="x86_64-unknown-linux-gnu"
   export CFLAGS="-march=znver2 -mtune=znver2 -O3 -pipe"
   export CXXFLAGS="-march=znver2 -mtune=znver2 -O3 -pipe"
   export RUSTFLAGS="-C target-cpu=znver2 -C opt-level=3 -C link-arg=-fuse-ld=lld -C link-arg=-Wl,--no-as-needed"
@@ -65,12 +67,12 @@ build() {
   export LIBSQLITE3_SYS_USE_PKG_CONFIG=1
   export DUCKDB_NO_PKG_CONFIG=1
 
-  pnpm tauri build --no-bundle
+  pnpm tauri build --no-bundle --target x86_64-unknown-linux-gnu
 }
 
 package() {
   cd "en-croissant-${pkgver}"
-  install -Dm755 "src-tauri/target/release/en-croissant" "${pkgdir}/usr/bin/en-croissant"
+  install -Dm755 "src-tauri/target/x86_64-unknown-linux-gnu/release/en-croissant" "${pkgdir}/usr/bin/en-croissant"
 
   # Install the aixchess DuckDB extension so MillionBase and .duckdb files load
   local ext
