@@ -1,0 +1,69 @@
+pkgname=en-croissant-custom
+pkgver=0.16.2
+pkgrel=1
+pkgdesc="Modern chess GUI and analysis tool (built for AMD Zen 2)"
+arch=('x86_64')
+url="https://github.com/franciscoBSalgueiro/en-croissant"
+license=('GPL-3.0-only')
+depends=(
+  'bzip2'
+  'cairo'
+  'gdk-pixbuf2'
+  'glib2'
+  'glibc'
+  'gst-plugins-good'
+  'gtk3'
+  'hicolor-icon-theme'
+  'libsoup3'
+  'openssl'
+  'webkit2gtk-4.1'
+)
+makedepends=(
+  'cargo'
+  'git'
+  'nvm'
+  'pnpm'
+)
+optdepends=(
+  'stockfish: chess engine integrated via Engines > Add New > Local'
+)
+options=('!strip')
+provides=('en-croissant')
+conflicts=('en-croissant' 'en-croissant-bin')
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "en-croissant-${pkgver}"
+  export NVM_DIR="$srcdir/.nvm"
+  source /usr/share/nvm/init-nvm.sh
+  nvm install --lts
+  pnpm install --frozen-lockfile --ignore-scripts
+}
+
+build() {
+  cd "en-croissant-${pkgver}"
+  export NVM_DIR="$srcdir/.nvm"
+  source /usr/share/nvm/init-nvm.sh
+  export RUSTFLAGS="-C target-cpu=znver2 -C opt-level=3"
+  pnpm tauri build --no-bundle
+}
+
+package() {
+  cd "en-croissant-${pkgver}"
+  install -Dm755 "src-tauri/target/release/en-croissant" "${pkgdir}/usr/bin/en-croissant"
+  if [ -f "src-tauri/icons/128x128.png" ]; then
+    install -Dm644 "src-tauri/icons/128x128.png" "${pkgdir}/usr/share/icons/hicolor/128x128/apps/en-croissant.png"
+  fi
+  install -Dm644 /dev/stdin "${pkgdir}/usr/share/applications/en-croissant.desktop" <<EOF
+[Desktop Entry]
+Name=En Croissant
+Comment=Modern chess GUI and analysis tool
+Exec=en-croissant %u
+Icon=en-croissant
+Terminal=false
+Type=Application
+Categories=Game;BoardGame;
+MimeType=x-scheme-handler/encroissant;
+EOF
+}
