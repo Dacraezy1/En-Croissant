@@ -67,6 +67,17 @@ build() {
 package() {
   cd "en-croissant-${pkgver}"
   install -Dm755 "src-tauri/target/release/en-croissant" "${pkgdir}/usr/bin/en-croissant"
+
+  # Install the aixchess DuckDB extension so MillionBase and .duckdb files load
+  local ext
+  ext=$(find "src-tauri" -name "aixchess.duckdb_extension" -type f | head -n 1)
+  if [ -n "$ext" ]; then
+    install -Dm755 "$ext" "${pkgdir}/usr/libexec/en-croissant/aixchess.duckdb_extension"
+  else
+    echo "WARNING: aixchess.duckdb_extension not found in src-tauri/" >&2
+    return 1
+  fi
+
   if [ -f "src-tauri/icons/128x128.png" ]; then
     install -Dm644 "src-tauri/icons/128x128.png" "${pkgdir}/usr/share/icons/hicolor/128x128/apps/en-croissant.png"
   fi
