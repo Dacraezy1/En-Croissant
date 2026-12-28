@@ -14,20 +14,26 @@ depends=(
   'gst-plugins-good'
   'gtk3'
   'hicolor-icon-theme'
+  'libgcc'
   'libsoup3'
   'openssl'
+  'sqlite'
   'webkit2gtk-4.1'
 )
 makedepends=(
   'cargo'
+  'clang'
+  'cmake'
   'git'
+  'lld'
   'nvm'
   'pnpm'
+  'python'
 )
 optdepends=(
   'stockfish: chess engine integrated via Engines > Add New > Local'
 )
-options=('!strip')
+options=('!strip' '!lto')
 provides=('en-croissant')
 conflicts=('en-croissant' 'en-croissant-bin')
 source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
@@ -45,7 +51,16 @@ build() {
   cd "en-croissant-${pkgver}"
   export NVM_DIR="$srcdir/.nvm"
   source /usr/share/nvm/init-nvm.sh
-  export RUSTFLAGS="-C target-cpu=znver2 -C opt-level=3"
+
+  # Full AMD Zen 2 (Ryzen 5 PRO 4650U) optimization for both C/C++ and Rust
+  export CFLAGS="-march=znver2 -mtune=znver2 -O3 -pipe"
+  export CXXFLAGS="-march=znver2 -mtune=znver2 -O3 -pipe"
+  export RUSTFLAGS="-C target-cpu=znver2 -C opt-level=3 -C link-arg=-fuse-ld=lld -C link-arg=-Wl,--no-as-needed"
+
+  # Ensure Cargo links sqlite3 & duckdb cleanly
+  export LIBSQLITE3_SYS_USE_PKG_CONFIG=1
+  export DUCKDB_NO_PKG_CONFIG=1
+
   pnpm tauri build --no-bundle
 }
 
